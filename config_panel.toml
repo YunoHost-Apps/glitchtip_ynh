@@ -19,8 +19,8 @@ services = ["__APP__"]
         help.en = "Displayed on the login page (Markdown) and as the Django admin title. Single-line only, for example `[ACME](https://acme.tld) GlitchTip`."
         help.fr = "Affiché sur la page de connexion (Markdown) et comme titre de l'admin Django. Sur une seule ligne uniquement, par exemple `[ACME](https://acme.tld) GlitchTip`."
         example = "[ACME](https://acme.tld) GlitchTip"
-        default = ""
-        optional = true
+        default = "GlitchTip"
+        optional = false
 
         [main.general.enable_user_registration]
         type = "boolean"

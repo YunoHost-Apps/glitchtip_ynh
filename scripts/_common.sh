@@ -143,7 +143,7 @@ glitchtip_system_time_zone() {
 # ynh_app_setting_set_default preserves values already set (including "false")
 # and only initializes the missing ones.
 glitchtip_init_settings() {
-    ynh_app_setting_set_default --key=instance_name --value=""
+    ynh_app_setting_set_default --key=instance_name --value=GlitchTip
     ynh_app_setting_set_default --key=enable_user_registration --value=true
     ynh_app_setting_set_default --key=enable_organization_creation --value=false
     ynh_app_setting_set_default --key=retention_days --value=90
