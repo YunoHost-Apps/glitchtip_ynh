@@ -1,96 +1,82 @@
 #!/bin/bash
-# In simple cases, you don't need a config script.
-
-# With a simple config_panel.toml, you can write in the app settings, in the
-# upstream config file or replace complete files (logo ...) and restart services.
-
-# The config scripts allows you to go further, to handle specific cases
-# (validation of several interdependent fields, specific getter/setter for a value,
-# display dynamic informations or choices, pre-loading of config type .cube... ).
+### GlitchTip package for YunoHost
 
 #=================================================
 # IMPORT GENERIC HELPERS
 #=================================================
 
+source _common.sh
 source /usr/share/yunohost/helpers
 
-ynh_abort_if_errors
-
 #=================================================
-# RETRIEVE ARGUMENTS
+# CONFIG PANEL
 #=================================================
 
-install_dir=$(ynh_app_setting_get --key=install_dir)
+# Config panel options are stored in settings.yml, while .env is generated.
+# Re-render .env after the panel has written the new values. The panel declares
+# services = ["__APP__"], so the core reload-or-restarts the service after this
+# script returns and the new environment is loaded.
+ynh_app_config_apply() {
+    _ynh_app_config_apply
+
+    glitchtip_set_url_settings
+    glitchtip_ensure_secret_key
+    glitchtip_write_config
+}
 
 #=================================================
-# SPECIFIC GETTERS FOR TOML SHORT KEY
+# ACTIONS
 #=================================================
 
-get__amount() {
-    # Here we can imagine to have an API call to stripe to know the amount of donation during a month
-    local amount=200
-
-    # It's possible to change some properties of the question by overriding it:
-    if [ "$amount" -gt 100 ]; then
-    cat << EOF
-style: success
-value: $amount
-ask:
-  en: A lot of donation this month: **$amount €**
-EOF
-    else
-    cat << EOF
-style: danger
-value: $amount
-ask:
-  en: Not so much donation this month: $amount €
-EOF
+run__send_test_email() {
+    if [ -z "${test_email_recipient:-}" ] || [ "$test_email_recipient" = "None" ]; then
+        ynh_die "A recipient email address is required."
     fi
-}
 
-get__prices() {
-    local prices
-    prices="$(grep "DONATION\['" "$install_dir/settings.py" | sed -r "s@^DONATION\['([^']*)'\]\['([^']*)'\] = '([^']*)'@\1/\2/\3@g" | sed -z 's/\n/,/g;s/,$/\n/')"
-    if [ "$prices" == "," ]; then
-        # Return YNH_NULL if you prefer to not return a value at all.
-        echo YNH_NULL
-    else
-        echo "$prices"
+    ynh_print_info "Sending a test email to $test_email_recipient..."
+    if ! glitchtip_manage sendtestemail "$test_email_recipient"; then
+        ynh_die "Failed to send the test email. Check /var/log/$app/$app.log for details."
     fi
+    ynh_print_info "Test email sent to $test_email_recipient."
+}
+
+run__create_superuser() {
+    if [ -z "${admin_email:-}" ] || [ "$admin_email" = "None" ] \
+        || [ -z "${admin_password:-}" ] || [ "$admin_password" = "None" ]; then
+        ynh_die "Both an email address and a password are required."
+    fi
+
+    # Pass the credentials through stdin instead of the command line, so they
+    # do not show up in the process list.
+    local email_b64 password_b64
+    email_b64="$(printf '%s' "$admin_email" | base64 -w0)"
+    password_b64="$(printf '%s' "$admin_password" | base64 -w0)"
+
+    ynh_print_info "Creating or updating the Django superuser $admin_email..."
+    if ! glitchtip_manage shell <<PY
+import base64
+from django.contrib.auth import get_user_model
+
+User = get_user_model()
+email = base64.b64decode("$email_b64").decode()
+password = base64.b64decode("$password_b64").decode()
+user, created = User.objects.get_or_create(email=email)
+user.is_staff = True
+user.is_superuser = True
+user.is_active = True
+user.set_password(password)
+user.save()
+print("Superuser created." if created else "Superuser updated (password reset).")
+PY
+    then
+        ynh_die "Failed to create the Django superuser. Check /var/log/$app/$app.log for details."
+    fi
+
+    ynh_print_info "Django superuser ready: $admin_email"
 }
 
 #=================================================
-# SPECIFIC VALIDATORS FOR TOML SHORT KEYS
+# RUN CONFIG PANEL / ACTION
 #=================================================
-validate__publishable_key() {
 
-    # We can imagine here we test if the key is really a publishable key
-    (is_secret_key "$publishable_key") &&
-        echo 'This key seems to be a secret key'
-}
-
-#=================================================
-# SPECIFIC SETTERS FOR TOML SHORT KEYS
-#=================================================
-set__prices() {
-
-    #---------------------------------------------
-    # IMPORTANT: setters are triggered only if a change is detected
-    #---------------------------------------------
-    for price in $(echo "$prices" | sed "s/,/ /"); do
-        frequency=$(echo "$price" | cut -d/ -f1)
-        currency=$(echo "$price" | cut -d/ -f2)
-        price_id=$(echo "$price" | cut -d/ -f3)
-        sed "d/DONATION\['$frequency'\]\['$currency'\]" "$install_dir/settings.py"
-
-        echo "DONATION['$frequency']['$currency'] = '$price_id'" >> "$install_dir/settings.py"
-    done
-
-    #---------------------------------------------
-    # IMPORTANT: to be able to upgrade properly, you have to save the value in settings too
-    #---------------------------------------------
-    ynh_app_setting_set --key=prices --value="$prices"
-}
-
-#=================================================
 ynh_app_config_run "$1"

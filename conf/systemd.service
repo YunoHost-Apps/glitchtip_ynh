@@ -1,21 +1,24 @@
 [Unit]
-Description=Service for GlitchTip (__APP__)
-After=network.target
+Description=GlitchTip error tracking (__APP__)
+After=network.target postgresql.service
+Wants=postgresql.service
 
 [Service]
 Type=simple
 User=__APP__
 Group=__APP__
 EnvironmentFile=__INSTALL_DIR__/.env
-WorkingDirectory=__INSTALL_DIR__/backend/backend
-ExecStart=__INSTALL_DIR__/backend/backend/bin/run-worker
+Environment="PATH=__INSTALL_DIR__/venv/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=__DATA_DIR__"
+WorkingDirectory=__INSTALL_DIR__/backend
+ExecStart=/bin/sh __INSTALL_DIR__/backend/bin/start.sh
 StandardOutput=append:/var/log/__APP__/__APP__.log
 StandardError=inherit
 Restart=on-failure
 RestartSec=10
+TimeoutStopSec=60
+LimitNOFILE=65536
 
-### Depending on specificities of your service/app, you may need to tweak these
-### .. but this should be a good baseline
 # Sandboxing options to harden security
 # Details for these options: https://www.freedesktop.org/software/systemd/man/systemd.exec.html
 NoNewPrivileges=yes

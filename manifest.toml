@@ -6,118 +6,107 @@ id = "glitchtip"
 name = "GlitchTip"
 
 description.en = "Simple, open source error tracking alternative to Sentry"
-description.fr = "Traceur d'erreurs simple et open-source, aternative à Sentry"
+description.fr = "Traceur d'erreurs simple et open-source, alternative à Sentry"
 
 version = "7.0.0~ynh1"
 
 maintainers = ["Gildas-GH"]
 
 [upstream]
-# NB: Only the "license" key is mandatory. Remove entries for which there's no relevant data
 license = "MIT"
 website = "https://glitchtip.com"
 demo = "https://app.glitchtip.com/register"
 admindoc = "https://glitchtip.com/documentation/install"
 userdoc = "https://glitchtip.com/documentation"
 code = "https://gitlab.com/glitchtip/glitchtip-backend/"
-
-# FIXME: optional but recommended (or remove if irrelevant / not applicable).
-# This is meant to be an URL where people can financially support this app, especially when its development is based
-# on volunteers and/or financed by its community. YunoHost may later advertise it in the webadmin.
 fund = "https://glitchtip.com/pricing?plan=self-hosted"
 
 [integration]
 yunohost = ">= 12.1.17"
 helpers_version = "2.1"
-# FIXME: can be replaced by a list of supported archs using the dpkg --print-architecture nomenclature (amd64/i386/armhf/arm64), for example: ["amd64", "i386"]
-architectures = "all" 
+# Pure Python application: no architecture-specific binary is built.
+architectures = "all"
 multi_instance = true
 
-# FIXME: replace with true, false, or "not_relevant".
-# Not to confuse with the "sso" key: the "ldap" key corresponds to wether or not a user *can* login on the app using
-# its YunoHost credentials.
-ldap = "false" 
+# GlitchTip manages its own accounts; YunoHost credentials cannot be used.
+ldap = false
+sso = false
 
-# FIXME: replace with true, false, or "not_relevant".
-# Not to confuse with the "ldap" key: the "sso" key corresponds to wether or not a user is *automatically logged-in*
-# on the app when logged-in on the YunoHost portal.
-sso = "false"
-
-# FIXME: replace with an **estimate** minimum disk and RAM requirements. e.g. 20M, 400M, 1G...
-disk = "100M"
-ram.build = "256M"
-ram.runtime = "256M"
+# The venv (about 400 MB) and the managed Python interpreter (about 115 MB)
+# make the installation fairly large. RAM is measured for the all-in-one
+# Granian server running the API, the scheduler and the workers.
+disk = "2G"
+ram.build = "2G"
+ram.runtime = "512M"
 
 [install]
 
     [install.domain]
-    # this is a generic question - ask strings are automatically handled by YunoHost's core
     type = "domain"
 
     [install.path]
-    # this is a generic question - ask strings are automatically handled by YunoHost's core
     type = "path"
     default = "/glitchtip"
 
     [install.init_main_permission]
-    # this is a generic question - ask strings are automatically handled by YunoHost's core
-    # This won't be saved as setting and will instead be used to initialize the SSOwat permission
     type = "group"
     default = "all_users"
 
 [resources]
-    # See the packaging documentation for the full set
-    # of explanation regarding the behavior and properties for each of those
 
     [resources.sources]
 
         [resources.sources.backend]
-        # This will pre-fetch the asset which can then be deployed during the install/upgrade scripts with :
-        #    ynh_setup_source --dest_dir="$install_dir"
-        # You can also define other assets than "main" and add --source_id="foobar" in the previous command
         url = "https://gitlab.com/glitchtip/glitchtip-backend/-/archive/v7.0.0/glitchtip-backend-v7.0.0.zip?ref_type=tags"
         sha256 = "f33348de7de71d108c0135791515e05df16315d335ff6b85b3e7670973dbc17e"
-
-        # These infos are used by https://github.com/YunoHost/apps_tools/blob/main/autoupdate_app_sources/autoupdate_app_sources.py
-        # to auto-update the previous asset urls and sha256sum + manifest version
-        # assuming the upstream's code repo is on github and relies on tags or releases
-        # See the 'sources' resource documentation for more details
-
+        # The query string (?ref_type=tags) prevents the helper from detecting
+        # the format from the URL, so it must be stated explicitly.
+        format = "zip"
         autoupdate.strategy = "latest_gitlab_tag"
 
         [resources.sources.frontend]
         url = "https://gitlab.com/glitchtip/glitchtip-frontend/-/archive/v7.0.0/glitchtip-frontend-v7.0.0.zip"
         sha256 = "53d7d556429bf4c4faf49b7a19b2d49a2c75d47ecdd1562ce077fc96cfe6d761"
+        format = "zip"
         autoupdate.strategy = "latest_gitlab_release"
 
     [resources.system_user]
-    # This will provision/deprovision a unix system user
-    allow_email = "true"
+    # allow_email provides the mail_pwd used to authenticate against Postfix.
+    allow_email = true
 
     [resources.nodejs]
     version = "26"
 
     [resources.install_dir]
-    # This will create/remove the install dir as /var/www/$app
-    # and store the corresponding setting $install_dir
 
     [resources.data_dir]
-    # This will create/remove the data dir as /home/yunohost.app/$app
-    # and store the corresponding setting $data_dir
+    # Created by the resource with the default 750 ownership/permissions.
+    subdirs = ["uploads", "cold_storage", "tmp"]
 
     [resources.permissions]
-    # This will configure SSOwat permission for $domain/$path/
-    # The initial allowed group of user is configured via the init_main_permission question (public=visitors, private=all_users)
     main.url = "/"
 
+    # Django's admin interface. It needs its own Django superuser (see the
+    # "Create a superuser" action in the config panel), and is restricted to
+    # YunoHost admins by default.
+    admin.url = "/admin"
+    admin.show_tile = false
+    admin.allowed = "admins"
+
+    # Sentry SDKs and OTLP exporters post events, logs and performance data
+    # without a YunoHost session. These paths are public; the DSN key
+    # authenticates the project. Everything else, including the web UI and
+    # /api/0/, stays behind `main`.
+    ingest.url = "re:/(api/[0-9]+/(envelope|store|minidump|security)/?|v1/(logs|traces|metrics)/?)$"
+    ingest.show_tile = false
+    ingest.allowed = "visitors"
+    ingest.auth_header = false
+
     [resources.ports]
-    # This will pick a random port for reverse-proxying and store it as the $port setting
 
     [resources.apt]
-    # This will automatically install/uninstall the following apt packages
-    # and implicitly define the $phpversion setting as 8.0 (if phpX.Y-foobar dependencies are listed)
-    packages = "python3 python3-pip postgresql python3-venv"
+    # uv provisions its own Python 3.14 because Debian 12 ships 3.11.
+    packages = "python3 python3-pip python3-venv postgresql libpq5 ca-certificates"
 
     [resources.database]
-    # This will automatically provision/deprovison a MySQL DB and store the corresponding credentials in settings $db_user, $db_name, $db_pwd
     type = "postgresql"

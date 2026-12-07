@@ -1,0 +1,142 @@
+#:schema https://raw.githubusercontent.com/YunoHost/apps/main/schemas/config_panel.v1.schema.json
+
+version = "1.0"
+
+[main]
+name.en = "GlitchTip"
+name.fr = "GlitchTip"
+# YunoHost reload-or-restarts the service after the panel rewrites .env.
+services = ["__APP__"]
+
+    [main.general]
+    name.en = "General"
+    name.fr = "Général"
+
+        [main.general.instance_name]
+        type = "string"
+        ask.en = "Instance name"
+        ask.fr = "Nom de l'instance"
+        help.en = "Displayed on the login page (Markdown) and as the Django admin title. Single-line only, for example `[ACME](https://acme.tld) GlitchTip`."
+        help.fr = "Affiché sur la page de connexion (Markdown) et comme titre de l'admin Django. Sur une seule ligne uniquement, par exemple `[ACME](https://acme.tld) GlitchTip`."
+        example = "[ACME](https://acme.tld) GlitchTip"
+        default = ""
+        optional = true
+
+        [main.general.enable_user_registration]
+        type = "boolean"
+        ask.en = "Allow new users to sign up"
+        ask.fr = "Autoriser la création de comptes"
+        help.en = "The very first account can always be created, even when this is disabled."
+        help.fr = "Le tout premier compte peut toujours être créé, même lorsque cette option est désactivée."
+        default = 1
+        yes = "true"
+        no = "false"
+        optional = false
+
+        [main.general.enable_organization_creation]
+        type = "boolean"
+        ask.en = "Allow users to create additional organizations"
+        ask.fr = "Autoriser la création d'organisations supplémentaires"
+        help.en = "The first organization can always be created. Keep this off for a single-tenant instance."
+        help.fr = "La première organisation peut toujours être créée. À laisser désactivé pour une instance mono-tenant."
+        default = 0
+        yes = "true"
+        no = "false"
+        optional = false
+
+    [main.advanced]
+    name.en = "Advanced"
+    name.fr = "Avancé"
+    optional = true
+
+        [main.advanced.retention_warning]
+        type = "alert"
+        bind = "null"
+        style = "danger"
+        ask.en = "Lowering retention permanently deletes older data at the next maintenance run."
+        ask.fr = "Réduire la rétention supprime définitivement les données plus anciennes lors de la prochaine maintenance."
+
+        [main.advanced.retention_days]
+        type = "number"
+        ask.en = "Data retention (days)"
+        ask.fr = "Conservation des données (jours)"
+        help.en = "Events, transactions, logs, uptime checks and uploaded files older than this are deleted at the next maintenance run."
+        help.fr = "Les événements, transactions, journaux, vérifications d'uptime et fichiers téléversés plus anciens sont supprimés lors de la prochaine maintenance."
+        default = 90
+        min = 1
+        optional = false
+
+        [main.advanced.enable_uptime]
+        type = "boolean"
+        ask.en = "Enable uptime monitoring"
+        ask.fr = "Activer le suivi de disponibilité"
+        help.en = "When disabled, uptime checks are not dispatched and the uptime API is unavailable."
+        help.fr = "Lorsque désactivé, les vérifications ne sont plus planifiées et l'API de disponibilité n'est plus disponible."
+        default = 1
+        yes = "true"
+        no = "false"
+        optional = false
+
+        [main.advanced.enable_logs]
+        type = "boolean"
+        ask.en = "Enable log collection"
+        ask.fr = "Activer la collecte des journaux"
+        help.en = "When disabled, log events are rejected at ingest and the Logs interface is hidden."
+        help.fr = "Lorsque désactivé, les journaux sont refusés à l'ingestion et l'interface Logs est masquée."
+        default = 1
+        yes = "true"
+        no = "false"
+        optional = false
+
+        [main.advanced.enable_mcp]
+        type = "boolean"
+        ask.en = "Enable the MCP server"
+        ask.fr = "Activer le serveur MCP"
+        help.en = "Exposes an experimental Model Context Protocol endpoint for AI clients."
+        help.fr = "Expose un point d'accès expérimental Model Context Protocol pour les clients IA."
+        default = 0
+        yes = "true"
+        no = "false"
+        optional = false
+
+    [main.admin]
+    name.en = "Django admin account"
+    name.fr = "Compte d'administration Django"
+    help.en = "Creates a Django superuser to log in at `/admin/`. This account is independent of YunoHost accounts. If the email already exists, its password is reset and the account is promoted. Access to `/admin/` is first gated by the separate YunoHost `admin` permission (the `admins` group by default), then by this Django account."
+    help.fr = "Crée un superutilisateur Django pour se connecter à `/admin/`. Ce compte est indépendant des comptes YunoHost. Si l'adresse existe déjà, son mot de passe est réinitialisé et le compte est promu. L'accès à `/admin/` est d'abord filtré par la permission YunoHost `admin` séparée (groupe `admins` par défaut), puis par ce compte Django."
+
+        [main.admin.admin_email]
+        type = "email"
+        bind = "null"
+        ask.en = "Superuser email address"
+        ask.fr = "Adresse e-mail du superutilisateur"
+
+        [main.admin.admin_password]
+        type = "password"
+        bind = "null"
+        ask.en = "Superuser password"
+        ask.fr = "Mot de passe du superutilisateur"
+
+        [main.admin.create_superuser]
+        type = "button"
+        ask.en = "Create or update the superuser"
+        ask.fr = "Créer ou mettre à jour le superutilisateur"
+        enabled = "admin_email && admin_password"
+
+    [main.test_email]
+    name.en = "Test email"
+    name.fr = "E-mail de test"
+    help.en = "Sends a test message through the local mail server, to check alerts and invitations."
+    help.fr = "Envoie un message de test via le serveur de messagerie local, pour vérifier les alertes et les invitations."
+
+        [main.test_email.test_email_recipient]
+        type = "email"
+        bind = "null"
+        ask.en = "Recipient"
+        ask.fr = "Destinataire"
+
+        [main.test_email.send_test_email]
+        type = "button"
+        ask.en = "Send a test email"
+        ask.fr = "Envoyer un e-mail de test"
+        enabled = "test_email_recipient"
