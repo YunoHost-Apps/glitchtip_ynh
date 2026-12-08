@@ -97,7 +97,7 @@ ram.runtime = "512M"
     # without a YunoHost session. These paths are public; the DSN key
     # authenticates the project. Everything else, including the web UI and
     # /api/0/, stays behind `main`.
-    ingest.url = "re:/(api/[0-9]+/(envelope|store|minidump|security)/?|v1/(logs|traces|metrics)/?)$"
+    ingest.url = "re:__DOMAIN____PATH__/?(api/[0-9]+/(envelope|store|minidump|security)/?|v1/(logs|traces|metrics)/?)$"
     ingest.show_tile = false
     ingest.allowed = "visitors"
     ingest.auth_header = false
