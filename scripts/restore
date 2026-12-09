@@ -5,8 +5,6 @@
 # IMPORT GENERIC HELPERS
 #=================================================
 
-# Keep this path for calling _common.sh inside the execution's context of backup and restore scripts
-source ../settings/scripts/_common.sh
 source /usr/share/yunohost/helpers
 
 #=================================================
@@ -32,27 +30,6 @@ ynh_restore "$data_dir"
 ynh_script_progression "Restoring the PostgreSQL database..."
 
 ynh_psql_db_shell < ./db.sql
-
-#=================================================
-# RESTORE THE APPLICATION
-#=================================================
-ynh_script_progression "Restoring $app's configuration..."
-
-glitchtip_set_url_settings
-glitchtip_ensure_secret_key
-glitchtip_init_settings
-
-# The virtualenv is part of the backup. Rebuild it only if it cannot be used
-# (for example when an app was restored under another id).
-if ! "$install_dir/venv/bin/python" -c 'import django' >/dev/null 2>&1; then
-    ynh_safe_rm "$install_dir/venv"
-    glitchtip_install_python_deps
-fi
-
-glitchtip_write_config
-glitchtip_install_mail_backend
-glitchtip_init_database
-glitchtip_collect_static
 
 #=================================================
 # RESTORE SYSTEM CONFIGURATION
@@ -81,7 +58,7 @@ ynh_script_progression "Starting $app's systemd service..."
 
 ynh_systemctl --service="$app" --action="start" --log_path="/var/log/$app/$app.log"
 
-ynh_systemctl --service=nginx --action=reload
+ynh_systemctl --service=nginx --action="reload"
 
 #=================================================
 # END OF SCRIPT

@@ -21,7 +21,7 @@ Simple, open source error tracking alternative to Sentry
 
 
 ## Screenshots
-![Screenshot of GlitchTip](./doc/screenshots/example.jpg)
+![Screenshot of GlitchTip](./doc/screenshots/glitchtip-screenshot.webp)
 
 ## 📦 Developer info
 

@@ -16,7 +16,7 @@ Configure it with, in the app's environment:
     EMAIL_HOST=127.0.0.1
     EMAIL_PORT=25
     EMAIL_HOST_USER=__APP__
-    EMAIL_HOST_PASSWORD=__MAIL_PWD__
+    EMAIL_HOST_PASSWORD=<password>
     EMAIL_USE_TLS=true
 
 The module must be importable, hence PYTHONPATH=__INSTALL_DIR__.
