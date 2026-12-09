@@ -5,8 +5,8 @@ packaging_format = 2
 id = "glitchtip"
 name = "GlitchTip"
 
-description.en = "Simple, open source error tracking alternative to Sentry"
-description.fr = "Traceur d'erreurs simple et open-source, alternative à Sentry"
+description.en = "Simple, open source error tracking"
+description.fr = "Traceur d'erreurs simple et open-source"
 
 version = "7.0.0~ynh1"
 
@@ -22,19 +22,14 @@ code = "https://gitlab.com/glitchtip/glitchtip-backend/"
 fund = "https://glitchtip.com/pricing?plan=self-hosted"
 
 [integration]
-yunohost = ">= 12.1.17"
+yunohost = ">= 12.1.40"
 helpers_version = "2.1"
-# Pure Python application: no architecture-specific binary is built.
 architectures = "all"
 multi_instance = true
 
-# GlitchTip manages its own accounts; YunoHost credentials cannot be used.
 ldap = false
 sso = false
 
-# The venv (about 400 MB) and the managed Python interpreter (about 115 MB)
-# make the installation fairly large. RAM is measured for the all-in-one
-# Granian server running the API, the scheduler and the workers.
 disk = "2G"
 ram.build = "2G"
 ram.runtime = "512M"
@@ -59,8 +54,6 @@ ram.runtime = "512M"
         [resources.sources.backend]
         url = "https://gitlab.com/glitchtip/glitchtip-backend/-/archive/v7.0.0/glitchtip-backend-v7.0.0.zip?ref_type=tags"
         sha256 = "f33348de7de71d108c0135791515e05df16315d335ff6b85b3e7670973dbc17e"
-        # The query string (?ref_type=tags) prevents the helper from detecting
-        # the format from the URL, so it must be stated explicitly.
         format = "zip"
         autoupdate.strategy = "latest_gitlab_tag"
 
@@ -71,24 +64,16 @@ ram.runtime = "512M"
         autoupdate.strategy = "latest_gitlab_release"
 
     [resources.system_user]
-    # allow_email provides the mail_pwd used to authenticate against Postfix.
     allow_email = true
-
-    [resources.nodejs]
-    version = "26"
 
     [resources.install_dir]
 
     [resources.data_dir]
-    # Created by the resource with the default 750 ownership/permissions.
     subdirs = ["uploads", "cold_storage", "tmp"]
 
     [resources.permissions]
     main.url = "/"
 
-    # Django's admin interface. It needs its own Django superuser (see the
-    # "Create a superuser" action in the config panel), and is restricted to
-    # YunoHost admins by default.
     admin.url = "/admin"
     admin.show_tile = false
     admin.allowed = "admins"
@@ -105,8 +90,10 @@ ram.runtime = "512M"
     [resources.ports]
 
     [resources.apt]
-    # uv provisions its own Python 3.14 because Debian 12 ships 3.11.
     packages = "python3 python3-pip python3-venv postgresql libpq5 ca-certificates"
 
     [resources.database]
     type = "postgresql"
+
+    [resources.nodejs]
+    version = "26"

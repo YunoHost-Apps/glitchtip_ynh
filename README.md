@@ -8,7 +8,7 @@ It shall NOT be edited by hand.
   GlitchTip, packaged for YunoHost
 </h1>
 
-Simple, open source error tracking alternative to Sentry
+Simple, open source error tracking
 
 [![🌐 Official app website](https://img.shields.io/badge/Official_app_website-darkgreen?style=for-the-badge)](https://glitchtip.com)
 [![App Demo](https://img.shields.io/badge/App_Demo-blue?style=for-the-badge)](https://app.glitchtip.com/register)
