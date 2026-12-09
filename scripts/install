@@ -7,8 +7,40 @@
 # IMPORT GENERIC HELPERS
 #=================================================
 
-source _common.sh
 source /usr/share/yunohost/helpers
+
+#=================================================
+# INITIALIZE SETTINGS AND COMMON VALUES
+#=================================================
+
+python_version="3.14"
+
+# sudo -u resets the environment, so .env has to be sourced inside the process
+# running as $app. GlitchTip itself does not read .env.
+glitchtip_manage() {
+    local status=0
+    pushd "$install_dir/backend" >/dev/null
+    ynh_hide_warnings ynh_exec_as_app bash -c 'set -a; . "$1"; shift; exec "$@"' \
+        _ "$install_dir/.env" "$install_dir/venv/bin/python" manage.py "$@" || status=$?
+    popd >/dev/null
+    return "$status"
+}
+
+base_path=""
+if [ "${path:-/}" != "/" ]; then
+    base_path="${path%/}"
+fi
+glitchtip_url="https://${domain}${base_path}"
+glitchtip_version="$(ynh_app_upstream_version)"
+
+ynh_app_setting_set_default --key=secret_key --value="$(ynh_string_random --length=64)"
+ynh_app_setting_set_default --key=instance_name --value=GlitchTip
+ynh_app_setting_set_default --key=enable_user_registration --value=true
+ynh_app_setting_set_default --key=enable_organization_creation --value=false
+ynh_app_setting_set_default --key=retention_days --value=90
+ynh_app_setting_set_default --key=enable_uptime --value=true
+ynh_app_setting_set_default --key=enable_logs --value=true
+ynh_app_setting_set_default --key=enable_mcp --value=false
 
 #=================================================
 # DOWNLOAD, CHECK AND UNPACK SOURCE
@@ -21,26 +53,63 @@ ynh_setup_source --source_id="frontend" --dest_dir="$install_dir/frontend" --ful
 chown -R "$app:www-data" "$install_dir"
 
 #=================================================
-# PREPARE THE APPLICATION
+# INSTALL PYTHON DEPENDENCIES
 #=================================================
 ynh_script_progression "Installing GlitchTip dependencies..."
 
-glitchtip_set_url_settings
-glitchtip_ensure_secret_key
-glitchtip_init_settings
+# uv provisions Python and the virtualenv.
+ynh_exec_as_app python3 -m venv "$install_dir/.uv"
+ynh_exec_as_app "$install_dir/.uv/bin/pip" install --quiet --disable-pip-version-check --upgrade uv
 
-glitchtip_install_python_deps
-glitchtip_build_frontend
+# A missing virtualenv is created here; an existing one is updated in place.
+pushd "$install_dir/backend" >/dev/null
+ynh_exec_as_app env UV_PYTHON_INSTALL_DIR="$install_dir/.python" \
+    UV_PROJECT_ENVIRONMENT="$install_dir/venv" \
+    "$install_dir/.uv/bin/uv" sync --quiet --frozen --no-dev --no-install-project --python "$python_version"
+popd >/dev/null
 
+#=================================================
+# BUILD FRONTEND
+#=================================================
+ynh_script_progression "Building GlitchTip frontend..."
+
+pushd "$install_dir/frontend" >/dev/null
+ynh_exec_as_app npm ci --loglevel=error
+ynh_exec_as_app npm run --silent build-prod
+popd >/dev/null
+
+if [ ! -d "$install_dir/frontend/dist/glitchtip-frontend/browser" ]; then
+    ynh_die "The frontend build did not produce dist/glitchtip-frontend/browser"
+fi
+
+# GlitchTip expects the frontend build in ./dist, relative to the backend.
+ynh_safe_rm "$install_dir/backend/dist"
+ynh_exec_as_app cp -a "$install_dir/frontend/dist/glitchtip-frontend/browser" \
+    "$install_dir/backend/dist"
+
+# node_modules, the intermediate build and the package manager caches are not
+# needed at runtime and would make backups unnecessarily large.
+ynh_safe_rm "$install_dir/frontend/node_modules"
+ynh_safe_rm "$install_dir/frontend/dist"
+ynh_safe_rm "$install_dir/.cache"
+ynh_safe_rm "$install_dir/.npm"
+
+#=================================================
+# WRITE CONFIGURATION
+#=================================================
 ynh_script_progression "Configuring $app..."
 
-glitchtip_write_config
-glitchtip_install_mail_backend
+time_zone="$(timedatectl show --value --property=Timezone 2>/dev/null || true)"
+[ -n "$time_zone" ] || time_zone=UTC
+
+ynh_config_add --template=".env" --destination="$install_dir/.env"
+
+ynh_config_add --template="glitchtip_mail.py" --destination="$install_dir/glitchtip_mail.py"
 
 # Migrate the database, create partitions and the cache table before starting
 # the service. SKIP_INIT=true in .env prevents the service from doing it again.
-glitchtip_init_database
-glitchtip_collect_static
+glitchtip_manage init_database
+glitchtip_manage collectstatic --noinput --clear
 
 #=================================================
 # SYSTEM CONFIGURATION

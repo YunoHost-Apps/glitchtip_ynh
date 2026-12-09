@@ -5,23 +5,44 @@
 # IMPORT GENERIC HELPERS
 #=================================================
 
-source _common.sh
 source /usr/share/yunohost/helpers
+
+#=================================================
+# COMMON COMMAND
+#=================================================
+
+# sudo -u resets the environment, so .env has to be sourced inside the process
+# running as $app. GlitchTip itself does not read .env.
+glitchtip_manage() {
+    local status=0
+    pushd "$install_dir/backend" >/dev/null
+    ynh_hide_warnings ynh_exec_as_app bash -c 'set -a; . "$1"; shift; exec "$@"' \
+        _ "$install_dir/.env" "$install_dir/venv/bin/python" manage.py "$@" || status=$?
+    popd >/dev/null
+    return "$status"
+}
 
 #=================================================
 # CONFIG PANEL
 #=================================================
 
-# Config panel options are stored in settings.yml, while .env is generated.
-# Re-render .env after the panel has written the new values. The panel declares
-# services = ["__APP__"], so the core reload-or-restarts the service after this
-# script returns and the new environment is loaded.
+# The panel stores its values in settings.yml, while the application reads a
+# generated .env. Re-render .env once the new values are saved. The panel
+# declares services = ["__APP__"], so YunoHost restarts the service afterwards.
 ynh_app_config_apply() {
     _ynh_app_config_apply
 
-    glitchtip_set_url_settings
-    glitchtip_ensure_secret_key
-    glitchtip_write_config
+    base_path=""
+    if [ "${path:-/}" != "/" ]; then
+        base_path="${path%/}"
+    fi
+    glitchtip_url="https://${domain}${base_path}"
+    glitchtip_version="$(ynh_app_upstream_version)"
+
+    time_zone="$(timedatectl show --value --property=Timezone 2>/dev/null || true)"
+    [ -n "$time_zone" ] || time_zone=UTC
+
+    ynh_config_add --template=".env" --destination="$install_dir/.env"
 }
 
 #=================================================

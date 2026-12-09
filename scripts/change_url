@@ -4,7 +4,6 @@
 # IMPORT GENERIC HELPERS
 #=================================================
 
-source _common.sh
 source /usr/share/yunohost/helpers
 
 #=================================================
@@ -26,9 +25,17 @@ ynh_config_change_url_nginx
 #=================================================
 ynh_script_progression "Updating $app's configuration..."
 
-glitchtip_set_url_settings
-glitchtip_ensure_secret_key
-glitchtip_write_config
+base_path=""
+if [ "${path:-/}" != "/" ]; then
+    base_path="${path%/}"
+fi
+glitchtip_url="https://${domain}${base_path}"
+glitchtip_version="$(ynh_app_upstream_version)"
+
+time_zone="$(timedatectl show --value --property=Timezone 2>/dev/null || true)"
+[ -n "$time_zone" ] || time_zone=UTC
+
+ynh_config_add --template=".env" --destination="$install_dir/.env"
 
 #=================================================
 # START SYSTEMD SERVICE
