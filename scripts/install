@@ -83,7 +83,7 @@ if [ ! -d "$install_dir/frontend/dist/glitchtip-frontend/browser" ]; then
 fi
 
 # GlitchTip expects the frontend build in ./dist, relative to the backend.
-ynh_hide_warnings ynh_safe_rm "$install_dir/backend/dist"
+ynh_safe_rm "$install_dir/backend/dist"
 ynh_exec_as_app cp -a "$install_dir/frontend/dist/glitchtip-frontend/browser" \
     "$install_dir/backend/dist"
 
