@@ -75,7 +75,7 @@ ynh_script_progression "Building GlitchTip frontend..."
 
 pushd "$install_dir/frontend" >/dev/null
 ynh_exec_as_app npm ci --loglevel=error
-ynh_exec_as_app npm run --silent build-prod
+ynh_hide_warnings ynh_exec_as_app npm run --silent build-prod
 popd >/dev/null
 
 if [ ! -d "$install_dir/frontend/dist/glitchtip-frontend/browser" ]; then
@@ -83,7 +83,7 @@ if [ ! -d "$install_dir/frontend/dist/glitchtip-frontend/browser" ]; then
 fi
 
 # GlitchTip expects the frontend build in ./dist, relative to the backend.
-ynh_safe_rm "$install_dir/backend/dist"
+ynh_hide_warnings ynh_safe_rm "$install_dir/backend/dist"
 ynh_exec_as_app cp -a "$install_dir/frontend/dist/glitchtip-frontend/browser" \
     "$install_dir/backend/dist"
 
