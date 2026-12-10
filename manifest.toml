@@ -8,7 +8,7 @@ name = "GlitchTip"
 description.en = "Simple, open source error tracking"
 description.fr = "Traceur d'erreurs simple et open-source"
 
-version = "7.0.0~ynh2"
+version = "7.0.1~ynh1"
 
 maintainers = ["Gildas-GH"]
 
@@ -51,16 +51,15 @@ ram.runtime = "512M"
 
     [resources.sources]
 
-        [resources.sources.backend]
-        url = "https://gitlab.com/glitchtip/glitchtip-backend/-/archive/v7.0.1/glitchtip-backend-v7.0.1.tar.bz2"
-        sha256 = "c11a2412ef1f1ff8e9b67b59b5d4635397055504ae7f1098c5f67147dc3ed8dc"
-        format = "zip"
+        [resources.sources.main]
+        url = "https://gitlab.com/glitchtip/glitchtip-frontend/-/archive/v7.0.1/glitchtip-frontend-v7.0.1.tar.bz2"
+        sha256 = "7e57bda792e44cf8e7d9f5136670101aa8098006617a9c6d229a1e9f7914e5e7"
         autoupdate.strategy = "latest_gitlab_tag"
 
         [resources.sources.frontend]
-        url = "https://gitlab.com/glitchtip/glitchtip-backend/-/archive/v7.0.1/glitchtip-backend-v7.0.1.tar.bz2"
-        sha256 = "c11a2412ef1f1ff8e9b67b59b5d4635397055504ae7f1098c5f67147dc3ed8dc"
-        format = "zip"
+        url = "https://gitlab.com/glitchtip/glitchtip-frontend/-/archive/v7.0.1/glitchtip-frontend-v7.0.1.tar.bz2"
+        sha256 = "7e57bda792e44cf8e7d9f5136670101aa8098006617a9c6d229a1e9f7914e5e7"
+        autoupdate.upstream = "https://gitlab.com/glitchtip/glitchtip-frontend"
         autoupdate.strategy = "latest_gitlab_release"
 
     [resources.system_user]
