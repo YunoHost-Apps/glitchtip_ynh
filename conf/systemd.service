@@ -1,5 +1,5 @@
 [Unit]
-Description=GlitchTip error tracking (__APP__)
+Description=GlitchTip: error tracking
 After=network.target postgresql.service
 Wants=postgresql.service
 

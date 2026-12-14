@@ -1,7 +1,4 @@
 #!/bin/bash
-### GlitchTip package for YunoHost
-### Upstream install documentation:
-### https://glitchtip.com/documentation/install#installing-without-docker
 
 #=================================================
 # IMPORT GENERIC HELPERS
@@ -47,10 +44,10 @@ ynh_app_setting_set_default --key=enable_mcp --value=false
 #=================================================
 ynh_script_progression "Setting up source files..."
 
-ynh_setup_source --source_id="backend" --dest_dir="$install_dir/backend" --full_replace=1
+ynh_setup_source --dest_dir="$install_dir/backend" --full_replace=1
 ynh_setup_source --source_id="frontend" --dest_dir="$install_dir/frontend" --full_replace=1
 
-chown -R "$app:www-data" "$install_dir"
+chown -R "$app:$app" "$install_dir"
 
 #=================================================
 # INSTALL PYTHON DEPENDENCIES
@@ -117,6 +114,7 @@ glitchtip_manage collectstatic --noinput --clear
 ynh_script_progression "Adding system configurations related to $app..."
 
 ynh_config_add_nginx
+
 ynh_config_add_systemd
 
 yunohost service add "$app" \
