@@ -8,7 +8,7 @@ name = "GlitchTip"
 description.en = "Simple, open source error tracking"
 description.fr = "Traceur d'erreurs simple et open-source"
 
-version = "7.0.1~ynh1"
+version = "7.0.1~ynh2"
 
 maintainers = ["Gildas-GH"]
 
