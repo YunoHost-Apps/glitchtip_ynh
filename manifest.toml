@@ -77,14 +77,15 @@ ram.runtime = "512M"
     admin.show_tile = false
     admin.allowed = "admins"
 
-    # Sentry SDKs and OTLP exporters post events, logs and performance data
-    # without a YunoHost session. These paths are public; the DSN key
-    # authenticates the project. Everything else, including the web UI and
-    # /api/0/, stays behind `main`.
-    ingest.url = "re:__DOMAIN____PATH__/?(?:api/[0-9]+/(?:envelope|store|minidump|security)/?|v1/(?:logs|traces|metrics)/?|mcp/?)$"
+    ingest.url = "re:__DOMAIN____PATH__/?(?:api/.*|mcp(?:/.*)?|v1/logs/?)$"
     ingest.show_tile = false
     ingest.allowed = "visitors"
     ingest.auth_header = false
+
+    mcp_metadata.url = 're:__DOMAIN__/\.well-known/(?:oauth-authorization-server|oauth-protected-resource)__PATH__/mcp$'
+    mcp_metadata.show_tile = false
+    mcp_metadata.allowed = "visitors"
+    mcp_metadata.auth_header = false
 
     [resources.ports]
 
